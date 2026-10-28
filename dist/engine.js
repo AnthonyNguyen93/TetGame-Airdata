@@ -1,0 +1,15 @@
+(function(root){
+'use strict';
+const cities=['Hà Nội','Đà Nẵng','TP. HCM','Bangkok','Singapore','Nhật Bản','Dubai','Pháp','Ý','Anh','Úc','Mỹ'];
+const pools=[0,0,0,0,1,0,1,2,2,2,1,3];
+const collections=[{name:'Tết sum vầy',count:4,value:10000,icon:'🌸',cols:2,rows:2},{name:'Du xuân Việt Nam',count:6,value:20000,icon:'🏮',cols:3,rows:2},{name:'Du xuân châu Á',count:6,value:30000,icon:'✈',cols:3,rows:2},{name:'Hành trình thế giới',count:8,value:50000,icon:'🌏',cols:4,rows:2}];
+const milestones=[{lap:2,value:30000},{lap:5,value:50000},{lap:10,value:0,name:'Thú bông linh vật'}];
+function initial(){return {version:1,turns:12,steps:0,bookings:0,inventory:collections.map(c=>Array(c.count).fill(0)),redeemed:[0,0,0,0],claimed:[],gifts:[],history:[]};}
+function isValid(s){return s&&s.version===1&&['turns','steps','bookings'].every(k=>Number.isSafeInteger(s[k])&&s[k]>=0)&&Array.isArray(s.inventory)&&s.inventory.length===4&&s.inventory.every((a,i)=>Array.isArray(a)&&a.length===collections[i].count&&a.every(n=>Number.isSafeInteger(n)&&n>=0))&&Array.isArray(s.redeemed)&&s.redeemed.length===4&&s.redeemed.every(n=>Number.isSafeInteger(n)&&n>=0)&&Array.isArray(s.claimed)&&s.claimed.every(n=>milestones.some(m=>m.lap===n))&&Array.isArray(s.gifts)&&Array.isArray(s.history);}
+function note(s,message){s.history.unshift({message,time:Date.now()});s.history=s.history.slice(0,80);}
+function roll(s,face,pieceIndex){if(!Number.isInteger(face)||face<1||face>6)throw Error('Kết quả xúc xắc không hợp lệ');if(s.turns<=0)throw Error('Bạn đã hết lượt');const before=s.steps;const target=(before+face)%12;const pool=pools[target];const count=collections[pool].count;if(!Number.isInteger(pieceIndex)||pieceIndex<0||pieceIndex>=count)throw Error('Mảnh không hợp lệ');const duplicate=s.inventory[pool][pieceIndex]>0;s.turns--;s.steps+=face;s.inventory[pool][pieceIndex]++;note(s,'Đổ '+face+' · '+cities[target]+' · '+collections[pool].name+' mảnh '+(pieceIndex+1));return {face,before,after:s.steps,target,pool,piece:pieceIndex,duplicate,newLaps:Math.floor(s.steps/12)-Math.floor(before/12)};}
+function ready(s,i){return s.inventory[i].every(n=>n>0);}
+function redeem(s,i){if(!collections[i]||!ready(s,i))return null;s.inventory[i]=s.inventory[i].map(n=>n-1);s.redeemed[i]++;const c=collections[i];const g={id:'DEMO-'+Date.now().toString(36).toUpperCase()+'-'+s.gifts.length,name:c.name,value:c.value,time:Date.now(),type:'collection'};s.gifts.unshift(g);note(s,'Đổi bộ '+c.name+' · Voucher '+c.value+'đ');return g;}
+function claim(s,lap){const m=milestones.find(x=>x.lap===lap);if(!m||Math.floor(s.steps/12)<lap||s.claimed.includes(lap))return null;s.claimed.push(lap);const g={id:'DEMO-V'+lap+'-'+Date.now().toString(36).toUpperCase(),name:m.name||('Quà '+lap+' vòng bay'),value:m.value,time:Date.now(),type:'milestone'};s.gifts.unshift(g);note(s,'Nhận quà mốc '+lap+' vòng');return g;}
+const api={cities,pools,collections,milestones,initial,isValid,note,roll,ready,redeem,claim};if(typeof module!=='undefined')module.exports=api;else root.Game=api;
+})(typeof window!=='undefined'?window:globalThis);
