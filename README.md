@@ -1,10 +1,18 @@
 # Airdata · Du xuân rinh lộc
 
-Bản hiện tại ở nhánh `main` là Airdata v9, được khôi phục từ bản web đang chạy trên Netlify và dùng map 5 châu đã duyệt làm bàn chơi chính. Tuyến bay vẫn có 12 điểm dừng. Bản prototype cũ còn trong lịch sử Git và các tài liệu bàn giao mô tả prototype đó.
+Bản hiện tại ở nhánh `main` là Airdata v9, được khôi phục từ bản web đang chạy trên Netlify và dùng map 5 châu đã duyệt làm bàn chơi chính. Tuyến bay có 22 điểm: 11 điểm thường (gồm 5 châu), 3 kho báu, 3 câu hỏi và 5 vali tin tức. Bản prototype cũ còn trong lịch sử Git và các tài liệu bàn giao mô tả prototype đó.
 
 ## Chạy trên máy
 
 Từ thư mục repo, chạy `python -m http.server 5173 --directory dist` (hoặc dùng `python3` nếu máy đặt tên lệnh như vậy), rồi mở `http://localhost:5173`. Mã và ảnh nằm trong `dist`. Game là web tĩnh và dùng dữ liệu mô phỏng.
+
+## Luật lượt trong bản thử
+
+- Dừng tại một châu mở bưu thiếp quốc gia thuộc châu đó. Bưu thiếp chưa có được ưu tiên. Album lưu 86 ảnh quốc gia và có 5 ảnh đại diện châu lục.
+- Điểm danh cộng 5 lượt. Chia sẻ thử cộng 2 mỗi lần, tối đa 4 lượt/ngày. Shop đã bán, tạo thẻ thành công và vé đầu tiên của F3 mới cộng 1 lượt cho mỗi mã duy nhất.
+- Kỳ quét 02:00 giờ Việt Nam dùng tổng tiền vé ngày trước. Mốc 20 / 50 / 200 triệu đồng tương ứng 1 / 2 / 3 lượt theo bậc cao nhất. Mỗi 2 triệu đồng vé phát hành cộng thêm 1 lượt, tối đa 20 lượt.
+- Hạn mức ngày theo giờ Việt Nam: nhiệm vụ 30 lượt, câu đúng 15 lượt, tổng lượt thưởng (kể cả kho báu) và số lần gieo tối đa 40.
+- Menu có khu nhập kho câu hỏi, tin tức và dữ liệu giao dịch mô phỏng. Kỳ quét thử chỉ chạy khi trang đang mở. Việc phát lượt thật, xác minh chia sẻ và quét tự động khi trang đóng cần backend của Airdata. Hotel chưa có quy tắc cộng lượt.
 
 ## Cập nhật từ nhiều máy
 

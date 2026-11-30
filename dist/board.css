@@ -1,11 +1,10 @@
 .board-page {
   padding: 0;
   color: #fff1bf;
-  background: radial-gradient(ellipse at 50% 15%, #bd2930, #660d17 75%);
 }
 
 .board-page .game-shell {
-  width: min(100%, clamp(280px, calc((100svh - 158px) * .6667 + 20px), 540px));
+  width: min(100%, clamp(280px, calc((100svh - 174px) * .6667 + 20px), 540px));
   max-width: none;
   height: auto;
   min-height: 0;
@@ -182,26 +181,6 @@
   place-items: center;
 }
 
-.action-picture > img {
-  display: block;
-  width: 60px;
-  height: 60px;
-  object-fit: contain;
-  filter: drop-shadow(0 4px 2px #59051588);
-  transform: translateY(-5px);
-}
-
-.action-badge {
-  position: absolute;
-  top: 0;
-  right: 4px;
-  width: 12px;
-  height: 12px;
-  border: 2px solid #fff0ac;
-  border-radius: 50%;
-  background: #ffbf32;
-}
-
 .dice-action {
   color: #fff185;
   font-size: clamp(10px, 2.6vw, 14px);
@@ -288,6 +267,182 @@
   .board-header { min-height: 64px; }
   .board-actions { min-height: 89px; }
   .action-picture { height: 62px; }
-  .action-picture > img { width: 69px; height: 69px; }
   .dice-action .board-die { width: 45px; height: 45px; }
+}
+
+.board-page .game-shell {
+  z-index: 1;
+}
+
+.board-actions {
+  z-index: 2;
+  margin-top: -15px;
+  padding-top: 0;
+  padding-bottom: 8px;
+}
+
+.board-page .stop[data-kind="plain"] {
+  width: 66px;
+  height: 66px;
+  border: 4px solid #edaa32;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff9df 27%, #ffd777 33%, #fff3cb 37%, #ffcd4f 85%);
+  box-shadow: 0 3px 4px #a8603e;
+}
+
+.route-pass {
+  position: absolute;
+  width: 73px;
+  height: 73px;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #37baed;
+}
+
+.route-pass::after {
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: 12px;
+  content: '';
+  border-radius: 25%;
+  background: linear-gradient(90deg, #f1ab31, #fff8bc 34%, #ffdd62);
+  box-shadow: 0 0 6px 3px #ffe88b;
+}
+
+.board-page .stop.active[data-kind="plain"] {
+  outline: 4px solid #fff9d9;
+}
+
+.country-postcard {
+  display: block;
+  width: 100%;
+  max-height: 51dvh;
+  object-fit: contain;
+  border-radius: 10px;
+}
+
+.postcard-text {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 26px 10px;
+  background: linear-gradient(#e7f5ff,#fff2ce);
+  color: #274e62;
+}
+
+.continent-album + .continent-album {
+  margin-top: 12px;
+}
+
+.continent-album h3 {
+  margin: 0 0 5px;
+}
+
+.postcard-countries,
+.mission-controls,
+.quiz-options {
+  display: grid;
+  gap: 8px;
+}
+
+.postcard-countries {
+  grid-template-columns: repeat(2,minmax(0,1fr));
+}
+
+.postcard-countries button {
+  display: grid;
+  gap: 6px;
+  padding: 6px;
+}
+
+.quiz-options button {
+  text-align: left;
+}
+
+.event-tip {
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+.demo-form {
+  display: grid;
+  gap: 8px;
+  margin-block: 12px;
+}
+
+.demo-form label {
+  display: grid;
+  gap: 4px;
+}
+
+.demo-form input,
+.demo-form select,
+.demo-form textarea {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  padding: 6px;
+  color: inherit;
+}
+
+.action-picture.action-art {
+  width: clamp(62px, 20vw, 102px);
+  height: auto;
+  aspect-ratio: 1;
+  background-image: url('assets/game-actions.png');
+  background-size: 300% 100%;
+  background-repeat: no-repeat;
+}
+
+.action-album { background-position: left center; }
+.action-die { background-position: center; }
+.action-gifts { background-position: right center; }
+
+.action-die .dice-platform,
+.action-die .board-die {
+  visibility: hidden;
+}
+
+.dice-action.rolling .action-die {
+  background-image: none;
+}
+
+.dice-action.rolling .dice-platform,
+.dice-action.rolling .board-die {
+  visibility: visible;
+}
+
+.dice-action.rolling .dice-platform {
+  bottom: 10px;
+}
+
+.dice-action.rolling .board-die {
+  width: clamp(40px, 12vw, 62px);
+  height: clamp(40px, 12vw, 62px);
+}
+
+.board-actions {
+  margin-top: clamp(-26px,-4vw,-16px);
+}
+
+.continent-cover {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px;
+  margin-bottom: 5px;
+  border-radius: 10px;
+  background: #fff5d8;
+}
+
+.continent-cover img {
+  width: 62px;
+  height: 55px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.continent-cover p {
+  margin: 0;
 }
