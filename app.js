@@ -1,58 +1,72 @@
 'use strict';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],money=n=>new Intl.NumberFormat('vi-VN').format(n)+'đ';
 const gameIcon=name=>`<img class="game-icon" data-icon="${name}" src="${GameIcons[name]}" alt="" aria-hidden="true" width="48" height="48">`;
-const collectionIcon=i=>gameIcon(['piece','ticket','plane','album'][i]);
 let state=Game.initial(),busy=false,soundOn=false,storageOK=true;
-try{const raw=localStorage.getItem('bgt-tet-demo-v1');if(raw){const data=JSON.parse(raw);if(Game.isValid(data))state=data;}}catch(e){storageOK=false;}
-const save=()=>{try{localStorage.setItem('bgt-tet-demo-v1',JSON.stringify(state));}catch(e){storageOK=false;}};
-const WORLD_WIDTH = 1024, WORLD_HEIGHT = 1536;
-const points = [
-  [512, 1230], [211, 1304], [93, 1161], [250, 947],
-  [98, 680], [263, 388], [465, 197], [751, 388],
-  [918, 596], [756, 947], [930, 1161], [805, 1304]
-];
-const regions = [
-  'Châu Á', 'Châu Á', 'Châu Âu', 'Châu Âu', 'Châu Âu', 'Châu Mỹ',
-  'Châu Mỹ', 'Châu Phi', 'Châu Phi', 'Châu Đại Dương', 'Châu Đại Dương', 'Châu Á'
-];
-const routeLegs = [
-  'C 438 1300 332 1388 211 1304',
-  'Q 108 1246 93 1161',
-  'C 86 1085 141 1015 250 947',
-  'C 119 920 91 801 98 680',
-  'C 107 565 126 466 263 388',
-  'C 243 261 344 191 465 197',
-  'C 606 182 749 250 751 388',
-  'C 855 438 897 500 918 596',
-  'C 963 790 884 883 756 947',
-  'C 862 968 938 1053 930 1161',
-  'Q 915 1251 805 1304',
-  'C 716 1362 618 1288 512 1230'
-];
+try { state = Game.restore(JSON.parse(localStorage.getItem('bgt-tet-demo-v1'))); }
+catch { storageOK = false; }
+const save = () => {
+  try { localStorage.setItem('bgt-tet-demo-v1', JSON.stringify(state)); }
+  catch { storageOK = false; }
+};
+const contentKey = 'airdata-demo-f1';
+let content = BoardData.sample;
+const revenueKey = 'airdata-demo-revenue';
+let revenueQueue = {};
+try {
+  const savedContent = JSON.parse(localStorage.getItem(contentKey));
+  if (validateContent(savedContent)) content = savedContent;
+  revenueQueue = JSON.parse(localStorage.getItem(revenueKey)) || {};
+} catch { storageOK = false; }
 
-const svg = $('#routeGeometry');
-const paths = routeLegs.map((leg, index) => {
-  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  path.setAttribute('d', `M ${points[index].join(' ')} ${leg}`);
-  svg.append(path);
+const WORLD_WIDTH = 1024, WORLD_HEIGHT = 1536;
+const {stops} = Game;
+const points = stops.map(({x,y}) => [x,y]);
+const stopLabels = {
+  plain:'Điểm thường', treasure:'Kho báu', quiz:'Câu hỏi', briefcase:'Bạn có biết?', continent:'Bưu thiếp'
+};
+const paths = stops.map((stop, index) => {
+  const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+  const targets = [...(stop.via || []), points[(index + 1) % stops.length]];
+  path.setAttribute('d', 'M ' + points[index].join(' ') + targets.map(point => ' L ' + point.join(' ')).join(''));
+  $('#routeGeometry').append(path);
   return path;
 });
 
-const stopContainer = $('#stops');
-Game.cities.forEach((city, index) => {
+stops.forEach((stop,index) => {
   const button = document.createElement('button');
   button.className = 'stop';
-  button.style.left = points[index][0] + 'px';
-  button.style.top = points[index][1] + 'px';
-  button.setAttribute('aria-label', `Điểm ${index + 1}: ${city}`);
+  button.dataset.kind = stop.kind;
+  button.style.left = stop.x + 'px';
+  button.style.top = stop.y + 'px';
+  button.setAttribute('aria-label', `Điểm ${index+1}: ${stopLabels[stop.kind]} · ${stop.region}`);
   button.onclick = () => { if (!dragMoved && !busy) showStop(index); };
-  stopContainer.append(button);
+  $('#stops').append(button);
 });
+
+// Cover the illustration's extra question marker between two stops.
+const pass = document.createElement('span');
+pass.className = 'route-pass';
+pass.style.left = '924px';
+pass.style.top = '680px';
+pass.setAttribute('aria-hidden','true');
+$('#stops').append(pass);
 function face(n){const cells={1:[5],2:[1,9],3:[1,5,9],4:[1,3,7,9],5:[1,3,5,7,9],6:[1,3,4,6,7,9]};$('.pips').innerHTML=cells[n].map(i=>`<i class="pip" style="grid-row:${Math.ceil(i/3)};grid-column:${(i-1)%3+1}"></i>`).join('');$('.pips').dataset.face=n;}
 let toastTimer;function toast(t){$('#toast').textContent=t;$('#toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),3500);}
 function escapeHTML(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function modal(title,body,eyebrow='HÀNH TRÌNH DU XUÂN'){if(busy)return;$('#modalTitle').textContent=title;$('#modalBody').innerHTML=body;$('#modalEyebrow').textContent=eyebrow;if(!$('#modal').open)$('#modal').showModal();}
-function closeModal() { $('#modal').close(); }
+function abandonQuiz() {
+  if (!state.pendingQuiz) return;
+  state.pendingQuiz = null;
+  save();
+}
+
+function closeModal() {
+  if (!$('#modal').open) return;
+  abandonQuiz();
+  $('#modal').close();
+}
+
+$('#modal').addEventListener('cancel', abandonQuiz);
 $('#closeModal').onclick = closeModal;
 
 const optionsDialog = $('#gameMenu');
@@ -71,28 +85,33 @@ for (const dialog of [$('#modal'), optionsDialog]) {
     if (event.target !== dialog) return;
     const bounds = dialog.getBoundingClientRect();
     if (event.clientX < bounds.left || event.clientX > bounds.right ||
-        event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
+        event.clientY < bounds.top || event.clientY > bounds.bottom) {
+      if (dialog === optionsDialog) dialog.close();
+      else closeModal();
+    }
   });
 }
 
 function update(liveSteps = state.steps) {
-  const position = liveSteps % 12;
-  const laps = Math.floor(liveSteps / 12);
-  $('#where').textContent = regions[position];
+  const position = liveSteps % stops.length;
+  const laps = Math.floor(liveSteps / stops.length);
+  $('#where').textContent = stops[position].region;
   $('#turns').textContent = state.turns;
   $('#laps').textContent = laps + ' vòng';
-  $('#lapText').textContent = `Còn ${12 - position} bước để hoàn thành ${laps ? 'vòng tiếp theo' : 'vòng đầu'}`;
-  $('#dice').disabled = busy || state.turns === 0;
-  $('#diceLabel').textContent = busy ? 'Đang bay…' : state.turns === 0 ? 'Hết lượt bay' : 'Chạm xúc xắc để bay';
-  $$('[data-tab],#menuBtn,#addBooking,#reset,#historyBtn,#milestonesBtn,#zoomIn,#zoomOut,#overview,#focus,.stop')
+  $('#lapText').textContent = `Còn ${stops.length - position} bước để hoàn thành ${laps ? 'vòng tiếp theo' : 'vòng đầu'}`;
+  const dailyLimit = Game.daily(state).rolls >= Game.limits.total;
+  const progress = $('#missionTotals');
+  if (progress) progress.textContent = missionTotals();
+  $('#dice').disabled = busy || state.turns === 0 || dailyLimit;
+  $('#diceLabel').textContent = busy ? 'Đang bay…' : dailyLimit ? 'Đủ 40 lượt hôm nay' : state.turns === 0 ? 'Hết lượt bay' : 'Chạm xúc xắc để bay';
+  $$('[data-tab],#menuBtn,#missionsBtn,#contentBtn,#reset,#historyBtn,#milestonesBtn,#zoomIn,#zoomOut,#overview,#focus,.stop')
     .forEach(button => { button.disabled = busy; });
   const next = Game.milestones.find(milestone => !state.claimed.includes(milestone.lap));
   $('#milestoneTitle').textContent = next ? `Quà ${next.lap} vòng bay` : 'Đã nhận đủ các mốc quà';
-  $('#albumBadge').hidden = !Game.collections.some((collection, index) => Game.ready(state, index));
 }
 const vp = $('#viewport'), world = $('#world');
 const camera = {x: 0, y: 0, scale: 1, fit: 1, mode: 'overview'};
-let pawnPoint = points[state.steps % 12];
+let pawnPoint = points[state.steps % stops.length];
 
 function applyCamera() {
   const extraWidth = vp.clientWidth - WORLD_WIDTH * camera.scale;
@@ -183,45 +202,271 @@ document.addEventListener('click',event=>{
 },true);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function animateSegment(index,duration){return new Promise(resolve=>{const path=paths[index],length=path.getTotalLength();const start=performance.now();function frame(now){const t=Math.min(1,(now-start)/duration),p=path.getPointAtLength(t*length);placePawn([p.x,p.y]);if(t<1)requestAnimationFrame(frame);else resolve();}requestAnimationFrame(frame);});}
-async function rollDice(forced){if(busy)return;if(!state.turns){toast('Bấm “Booking thử” để nhận thêm lượt nhé.');return;}closeModal();busy=true;fitMap();update();if(!audioChosen){audioChosen=true;await Promise.race([enableSound(true),sleep(200)]);}const faceValue=forced||1+Math.floor(Math.random()*6),target=(state.steps+faceValue)%12,pool=Game.pools[target],piece=Math.floor(Math.random()*Game.collections[pool].count);const event=Game.roll(state,faceValue,piece);save();update(event.before);$('#dice').classList.add('rolling');$('#diceCaption').textContent='Đang chọn điểm hẹn…';const quick=$('#fast').checked||window.matchMedia('(prefers-reduced-motion: reduce)').matches;GameAudio.dice(quick?.11:.65);for(let i=0;i<(quick?3:10);i++){face(1+Math.floor(Math.random()*6));await sleep(quick?30:65);}face(faceValue);$('#dice').classList.remove('rolling');$('#diceCaption').textContent=`${faceValue} nút · Bay qua ${faceValue} điểm đến`;$('#pawn').classList.add('moving');for(let step=0;step<faceValue;step++){GameAudio.move(step,quick?.11:.47);await animateSegment((event.before+step)%12,quick?110:470);update(event.before+step+1);}$('#pawn').classList.remove('moving');busy=false;update();$('#pawn').classList.add('landing');setTimeout(()=>$('#pawn').classList.remove('landing'),600);showReward(event);}
-$('#dice').onclick=()=>rollDice();$('#addBooking').onclick=()=>{if(busy)return;state.turns+=2;state.bookings++;Game.note(state,'Booking thử thành công · +2 lượt');save();update();toast('Xuất booking thử thành công · +2 lượt bay');$('#turns').classList.remove('turn-pop');void $('#turns').offsetWidth;$('#turns').classList.add('turn-pop');};
-const postcardArt=[
- {name:'Hy Lạp',src:'assets/postcards/greece.jpg'},
- {name:'Ý',src:'assets/postcards/italy.jpg'},
- {name:'Tây Ban Nha',src:'assets/postcards/spain.jpg'},
- {name:'Đức',src:'assets/postcards/germany.jpg'},
- {name:'Anh',src:'assets/postcards/united-kingdom.jpg'},
- {name:'Thổ Nhĩ Kỳ',src:'assets/postcards/turkey.jpg'},
- {name:'Hà Lan',src:'assets/postcards/netherlands.jpg'},
- {name:'Nga',src:'assets/postcards/russia.jpg'},
- {name:'Thụy Điển',src:'assets/postcards/sweden.jpg'},
- {name:'Đan Mạch',src:'assets/postcards/denmark.jpg'}
-];
-function art(i){return postcardArt[i].src;}
-function postcardGallery(){return `<details class="postcard-gallery"><summary>Xem trọn bộ 10 bưu thiếp</summary><p>Khám phá bộ ảnh du xuân cùng linh vật Airdata.</p><div class="postcard-grid">${postcardArt.map((p,i)=>`<button class="postcard-thumb" data-postcard="${i}" aria-label="Xem bưu thiếp ${p.name}"><img src="${p.src}" alt="Linh vật Airdata du xuân tại ${p.name}" loading="lazy" width="1086" height="1448"><span>${p.name}</span></button>`).join('')}</div></details>`;}
-function showPostcard(index){
- const p=postcardArt[index];if(!p)return;
- modal('Bưu thiếp '+p.name,`<div class="postcard-view"><img src="${p.src}" alt="Linh vật Airdata du xuân tại ${p.name}" width="1086" height="1448"><button id="backToPostcards" class="secondary">Về bộ bưu thiếp</button></div>`,'DU XUÂN CÙNG AIRDATA');
- $('#backToPostcards').onclick=()=>{showAlbum();$('.postcard-gallery').open=true;const button=$('[data-postcard="'+index+'"]');button.focus();button.scrollIntoView({block:'nearest'});};
+async function rollDice(forced) {
+  if (busy || !state.turns || Game.daily(state).rolls >= Game.limits.total) return;
+  closeModal();
+  busy = true;
+  fitMap();
+  update();
+  const faceValue = forced || 1 + Math.floor(Math.random() * 6);
+  const event = Game.roll(state, faceValue, content);
+  save();
+  const dice = $('#dice');
+  dice.classList.add('rolling');
+  $('#diceCaption').textContent = 'Đang chọn điểm hẹn…';
+  const quick = $('#fast').checked || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  GameAudio.dice(quick ? .11 : .65);
+  for (let index=0; index<(quick ? 3 : 10); index++) {
+    face(1 + Math.floor(Math.random() * 6));
+    await sleep(quick ? 30 : 65);
+  }
+  face(faceValue);
+  dice.classList.remove('rolling');
+  $('#diceCaption').textContent = `${faceValue} nút · Bay qua ${faceValue} điểm`;
+  $('#pawn').classList.add('moving');
+  for (let step=0; step<faceValue; step++) {
+    GameAudio.move(step, quick ? .11 : .47);
+    await animateSegment((event.before + step) % stops.length, quick ? 110 : 470);
+    update(event.before + step + 1);
+  }
+  $('#pawn').classList.remove('moving');
+  busy = false;
+  update();
+  $('#pawn').classList.add('landing');
+  setTimeout(() => $('#pawn').classList.remove('landing'),600);
+  showLanding(event);
 }
-function puzzle(i){const c=Game.collections[i];return `<div class="puzzle" style="grid-template-columns:repeat(${c.cols},1fr);grid-template-rows:repeat(${c.rows},1fr)">${state.inventory[i].map((n,j)=>{const x=j%c.cols,y=Math.floor(j/c.cols);return `<div class="piece ${n?'':'missing'}" aria-label="Mảnh ${j+1}: có ${n}" style="background-image:url('${art(i)}');background-size:${c.cols*100}% ${c.rows*100}%;background-position:${x/(c.cols-1)*100}% ${y/(c.rows-1)*100}%">${n?`<span class="qty">${j+1} · ×${n}</span>`:''}</div>`;}).join('')}</div>`;}
-function showAlbum(){modal('Album bưu thiếp',`<p class="modal-sub">Gom đủ các mảnh khác nhau để đổi quà. Mảnh trùng được giữ cho lần ghép tiếp theo.</p><div class="collection-grid">${Game.collections.map((c,i)=>`<article class="collection">${puzzle(i)}<p class="postcard-caption">Bưu thiếp ${postcardArt[i].name}</p><h3>${collectionIcon(i)} ${c.name}</h3><p>${state.inventory[i].filter(n=>n>0).length}/${c.count} loại mảnh · Đã đổi ${state.redeemed[i]} lần</p><p>Voucher mô phỏng <strong>${money(c.value)}</strong></p><div class="collection-remaining" aria-hidden="true"><i style="width:${state.inventory[i].filter(n=>n>0).length/c.count*100}%"></i></div><button class="claim ${Game.ready(state,i)?'ready':''}" data-claim="${i}" ${Game.ready(state,i)?'':'disabled'}>${Game.ready(state,i)?'Đổi một bộ lấy quà':'Đang sưu tập'}</button></article>`).join('')}</div>${postcardGallery()}`,'SƯU TẬP KHOẢNH KHẮC ĐẦU NĂM');$$('[data-postcard]').forEach(b=>b.onclick=()=>showPostcard(+b.dataset.postcard));$$('[data-claim]').forEach(b=>b.onclick=()=>{const i=+b.dataset.claim,g=Game.redeem(state,i);if(!g)return;save();update();celebrate();showGiftReceipt(g,'collection');});}
-function showReward(e){const c=Game.collections[e.pool],newM=Game.milestones.filter(m=>Math.floor(e.after/12)>=m.lap&&!state.claimed.includes(m.lap));const x=e.piece%c.cols,y=Math.floor(e.piece/c.cols);modal('Đã đến '+Game.cities[e.target],`<div class="reward-card"><div class="reward-label">${gameIcon('piece')}${e.duplicate?'MẢNH ĐÃ CÓ · GIỮ CHO BỘ SAU':'ĐÃ NHẬN MẢNH MỚI'}</div><div class="reward-art" style="--piece-aspect:${.75*c.rows/c.cols};background-image:url('${art(e.pool)}');background-size:${c.cols*100}% ${c.rows*100}%;background-position:${x/(c.cols-1)*100}% ${y/(c.rows-1)*100}%"></div><h3>${e.duplicate?'Thêm một mảnh cho lần ghép sau!':'Một mảnh ghép mới!'}</h3><p class="postcard-caption">Bưu thiếp ${postcardArt[e.pool].name}</p><p>${escapeHTML(c.name)} · Mảnh ${e.piece+1}/${c.count} · Hiện có ×${state.inventory[e.pool][e.piece]}</p><p>Đã có ${state.inventory[e.pool].filter(n=>n>0).length}/${c.count} loại mảnh trong bộ.</p>${e.newLaps?`<p><strong>✦ Hoàn thành thêm ${e.newLaps} vòng bay!</strong></p>`:''}${Game.ready(state,e.pool)?'<p><strong>Đủ bộ rồi! Bạn có thể đổi quà ngay.</strong></p>':''}${newM.length?`<button class="claim ready" id="newMilestone">${gameIcon('gift')} Có ${newM.length} mốc quà đang chờ nhận</button>`:''}<div class="reward-actions"><button class="secondary" id="rewardAlbum">Xem bưu thiếp</button><button class="primary" id="continuePlay">${state.turns?'Bay tiếp · '+state.turns+' lượt':'Về bản đồ'}</button></div></div>`,'HẠ CÁNH THÀNH CÔNG · '+e.face+' NÚT XÚC XẮC');$('#rewardAlbum').onclick=showAlbum;$('#continuePlay').onclick=()=>{closeModal();if(state.turns)rollDice();};if($('#newMilestone'))$('#newMilestone').onclick=showMilestones;if(!e.duplicate||e.newLaps)celebrate(false);else GameAudio.reward(false);}
-function showGiftReceipt(g, source){
- modal(source==='milestone'?'Đã nhận quà vòng bay!':'Đổi quà thành công!',`<div class="gift-receipt"><div class="receipt-emblem">${gameIcon('gift')}</div><span class="reward-label">PHẦN THƯỞNG MÔ PHỎNG</span><h3>${g.value?'Voucher '+money(g.value):escapeHTML(g.name)}</h3><p>${escapeHTML(g.name)}</p><div class="receipt-ticket"><span>Mã quà mô phỏng</span><strong>${escapeHTML(g.id)}</strong></div><p>Quà đã được lưu vào <strong>Quà của tôi</strong>.</p>${source==='collection'?'<p class="receipt-note">Đã dùng 1 mảnh mỗi loại. Mảnh dư được giữ lại để ghép bộ tiếp theo.</p>':''}<div class="reward-actions"><button id="receiptGifts" class="primary">Xem quà của tôi</button><button id="receiptBack" class="secondary">${source==='milestone'?'Về mốc vòng bay':'Tiếp tục ghép bưu thiếp'}</button></div></div>`,'CHÚC MỪNG BẠN · ĐÓN LỘC ĐẦU NĂM');
- $('#receiptGifts').onclick=showGifts;
- $('#receiptBack').onclick=source==='milestone'?showMilestones:showAlbum;
+$('#dice').onclick = () => rollDice();
+
+function showLanding(event) {
+  const {stop} = event;
+  if (stop.kind === 'continent') {
+    showPostcard(event.card, event.duplicate ? 'BƯU THIẾP ĐÃ CÓ' : 'ĐÃ MỞ BƯU THIẾP');
+    celebrate(false);
+  } else if (stop.kind === 'treasure') {
+    const result = event.isTurnPrize ? (event.added ? `+${event.added} lượt đổ` : 'Đã chạm trần lượt hôm nay') : 'Đã lưu trong Quà của tôi';
+    modal('Mở kho báu', `<div class="reward-card">${gameIcon('gift')}<h3>${escapeHTML(event.gift.name)}</h3>${event.gift.detail ? '<p>' + escapeHTML(event.gift.detail) + '</p>' : ''}<p>${result}</p></div>`, 'KHO BÁU TẾT · QUÀ MÔ PHỎNG');
+    if (!event.isTurnPrize || event.added) celebrate(false);
+  } else if (stop.kind === 'quiz') {
+    if (state.pendingQuiz) showQuiz();
+    else toast('Ô câu hỏi chưa có câu hỏi.');
+  } else if (stop.kind === 'briefcase') {
+    modal('Bạn có biết?', `<p class="event-tip">${escapeHTML(event.tip || 'Chưa có tin tức cho ô này.')}</p>`, 'VALI TIN TỨC');
+  } else {
+    toast(`Đã đến điểm ${event.target + 1} · ${stop.region}`);
+  }
 }
-function showGifts(){modal('Quà của tôi',`<p class="modal-sub">Đây là quà thử để trải nghiệm luồng nhận thưởng, không có giá trị thanh toán hoặc giao nhận thực tế.</p>${state.gifts.length?state.gifts.map(g=>`<article class="voucher">${gameIcon(g.value?'ticket':'gift')}<div><strong>${g.value?money(g.value):escapeHTML(g.name)}</strong><p>${escapeHTML(g.name)}</p><small>${escapeHTML(g.id)} · MÔ PHỎNG</small></div></article>`).join(''):`<div class="empty">${gameIcon('gift')}<p>Những món quà đầu năm đang chờ bạn.<br>Ghép bưu thiếp hoặc đạt mốc vòng để nhận nhé.</p><button class="claim" id="giftAlbum">Khám phá album</button></div>`}`);if($('#giftAlbum'))$('#giftAlbum').onclick=showAlbum;}
-function showMilestones(){modal('Quà theo vòng bay',`<p class="modal-sub">Bạn đã hoàn thành <strong>${Math.floor(state.steps/12)} vòng</strong>. Các mốc và mức thưởng trong bản thử là minh họa, có thể đổi sau.</p>${Game.milestones.map(m=>`<div class="milestone"><span>${gameIcon('gift')}</span><div><strong>${m.lap} vòng · ${m.value?money(m.value):m.name}</strong><p>${state.claimed.includes(m.lap)?'Đã nhận':Math.floor(state.steps/12)>=m.lap?'Đã mở khóa':'Còn '+(m.lap-Math.floor(state.steps/12))+' vòng'}</p></div><button class="claim ${Math.floor(state.steps/12)>=m.lap&&!state.claimed.includes(m.lap)?'ready':''}" data-milestone="${m.lap}" ${state.claimed.includes(m.lap)||Math.floor(state.steps/12)<m.lap?'disabled':''}>${state.claimed.includes(m.lap)?'Đã nhận':'Nhận quà'}</button></div>`).join('')}`);$$('[data-milestone]').forEach(b=>b.onclick=()=>{const g=Game.claim(state,+b.dataset.milestone);if(g){save();update();celebrate();showGiftReceipt(g,'milestone');}});}
+
+function showQuiz(feedback = '') {
+  const quiz = state.pendingQuiz;
+  const question = quiz?.questions[quiz.index];
+  const status = feedback ? `<p role="status">${escapeHTML(feedback)}</p>` : '';
+  if (!question) {
+    modal('Hoàn thành trắc nghiệm', status, 'Ô CÂU HỎI');
+    return;
+  }
+  modal('Câu hỏi ' + (quiz.index+1) + '/' + quiz.questions.length, `
+    ${status}<p class="event-tip">${escapeHTML(question.prompt)}</p>
+    <div class="quiz-options">${question.options.map((option,index) => '<button class="secondary" data-answer="' + index + '">' + escapeHTML(option) + '</button>').join('')}</div>
+    <button class="claim" id="skipQuiz">Bỏ qua các câu còn lại</button>`, 'ĐÚNG MỖI CÂU · +1 LƯỢT');
+  $$('[data-answer]').forEach(button => button.onclick = () => {
+    const result = Game.answer(state,+button.dataset.answer);
+    if (!result) return;
+    save();
+    update();
+    showQuiz(result.correct ? (result.added ? 'Chính xác! +1 lượt đổ' : 'Chính xác! Đã chạm trần thưởng hôm nay') : 'Câu trả lời chưa đúng.');
+  });
+  $('#skipQuiz').onclick = closeModal;
+}
+
+function postcardImage(card) {
+  return card.image ? `<img class="country-postcard" src="${escapeHTML(card.image)}" alt="Bưu thiếp ${escapeHTML(card.name)}" loading="lazy">` :
+    `<div class="country-postcard postcard-text">${gameIcon('album')}<strong>${escapeHTML(card.name)}</strong></div>`;
+}
+
+function showAlbum() {
+  const collected = Game.cards.filter(card => state.cards.includes(card.id));
+  const regions = Object.keys(BoardData.covers);
+  modal('Album bưu thiếp', `<p class="modal-sub">Đã mở ${collected.length}/${Game.cards.length} bưu thiếp. Dừng tại một châu để mở bưu thiếp của một quốc gia ở châu đó.</p>
+    ${regions.map(region => {
+      const group = collected.filter(card => card.region === region);
+      return `<section class="continent-album"><div class="continent-cover">
+        <img src="${BoardData.covers[region]}" alt="" loading="lazy"><div><h3>${escapeHTML(region)}</h3>
+        <p class="modal-sub">${group.length}/${Game.cards.filter(card => card.region === region).length} đã mở</p></div>
+      </div>${group.length ?
+        `<div class="postcard-countries">${group.map(card => `<button class="secondary" data-card="${escapeHTML(card.id)}">${postcardImage(card)}<span>${escapeHTML(card.name)}</span></button>`).join('')}</div>` :
+        '<p class="modal-sub">Chưa mở bưu thiếp.</p>'}</section>`;
+    }).join('')}`);
+  $$('[data-card]').forEach(button => button.onclick = () => {
+    const card = Game.cards.find(item => item.id === button.dataset.card);
+    if (card) showPostcard(card);
+  });
+}
+
+function showPostcard(card, eyebrow = 'BƯU THIẾP DU XUÂN') {
+  modal(card.name, `${postcardImage(card)}<p class="modal-sub">${escapeHTML(card.region)}</p>
+    <div class="reward-actions"><button id="openAlbum" class="secondary">Mở album</button><button id="sharePostcard" class="primary">Chia sẻ bưu thiếp</button></div>`,eyebrow);
+  $('#openAlbum').onclick = showAlbum;
+  $('#sharePostcard').onclick = () => shareGame(card);
+}
+
+async function shareGame(card) {
+  const url = new URL(location.href);
+  url.hash = card ? 'postcard=' + encodeURIComponent(card.id) : '';
+  const title = card ? 'Bưu thiếp ' + card.name : 'Airdata · Du xuân rinh lộc';
+  try {
+    if (navigator.share) {
+      await navigator.share({title,url:url.href});
+      const result = Game.mission(state,'share');
+      showMissionResult(result);
+    } else {
+      await navigator.clipboard.writeText(url.href);
+      toast('Đã sao chép link. Chọn “Ghi nhận chia sẻ thử” trong Nhiệm vụ để thử cộng lượt.');
+    }
+  } catch (error) {
+    if (error.name !== 'AbortError') toast('Không thể chia sẻ lúc này.');
+  }
+}
+function showGifts(){modal('Quà của tôi',`<p class="modal-sub">Đây là quà thử để trải nghiệm luồng nhận thưởng, không có giá trị thanh toán hoặc giao nhận thực tế.</p>${state.gifts.length?state.gifts.map(g=>`<article class="voucher">${gameIcon(g.value?'ticket':'gift')}<div><strong>${g.value?money(g.value):escapeHTML(g.name)}</strong><p>${escapeHTML(g.detail || g.name)}</p><small>${escapeHTML(g.id)} · MÔ PHỎNG</small></div></article>`).join(''):`<div class="empty">${gameIcon('gift')}<p>Những món quà đầu năm đang chờ bạn.<br>Dừng ở kho báu hoặc đạt mốc vòng để nhận nhé.</p><button class="claim" id="giftAlbum">Khám phá album</button></div>`}`);if($('#giftAlbum'))$('#giftAlbum').onclick=showAlbum;}
+function showMilestones(){modal('Quà theo vòng bay',`<p class="modal-sub">Bạn đã hoàn thành <strong>${Math.floor(state.steps/stops.length)} vòng</strong>. Các mốc và mức thưởng trong bản thử là minh họa, có thể đổi sau.</p>${Game.milestones.map(m=>`<div class="milestone"><span>${gameIcon('gift')}</span><div><strong>${m.lap} vòng · ${m.value?money(m.value):m.name}</strong><p>${state.claimed.includes(m.lap)?'Đã nhận':Math.floor(state.steps/stops.length)>=m.lap?'Đã mở khóa':'Còn '+(m.lap-Math.floor(state.steps/stops.length))+' vòng'}</p></div><button class="claim ${Math.floor(state.steps/stops.length)>=m.lap&&!state.claimed.includes(m.lap)?'ready':''}" data-milestone="${m.lap}" ${state.claimed.includes(m.lap)||Math.floor(state.steps/stops.length)<m.lap?'disabled':''}>${state.claimed.includes(m.lap)?'Đã nhận':'Nhận quà'}</button></div>`).join('')}`);$$('[data-milestone]').forEach(b=>b.onclick=()=>{const g=Game.claim(state,+b.dataset.milestone);if(g){save();update();celebrate();modal('Đã nhận quà vòng bay!', '<p>' + escapeHTML(g.name) + ' đã được lưu trong Quà của tôi.</p>', 'PHẦN THƯỞNG MÔ PHỎNG');}});}
 $('#milestonesBtn').onclick=showMilestones;
-function showStop(i){const pool=Game.pools[i],c=Game.collections[pool];modal(String(i+1).padStart(2,'0')+' · '+Game.cities[i],`<div class="reward-card"><div class="reward-emblem">${collectionIcon(pool)}</div><h3>${escapeHTML(c.name)}</h3><p>Dừng tại đây để nhận ngẫu nhiên 1 trong ${c.count} mảnh của bộ.</p><p>Ghép đủ bộ để đổi voucher mô phỏng ${money(c.value)}.<br>Chỉ điểm dừng cuối lượt phát mảnh.</p>${i===0?'<p><strong>Đây cũng là cổng xuất phát và hoàn thành vòng.</strong><br>Qua cổng tính vòng; chỉ dừng tại đây mới nhận mảnh.</p>':''}<button class="claim" id="stopAlbum">Xem album bưu thiếp</button></div>`,'ĐIỂM HẸN TRÊN HÀNH TRÌNH');$('#stopAlbum').onclick=showAlbum;}
+function showStop(index) {
+  const stop = stops[index];
+  const descriptions = {
+    plain:'Điểm dừng thường.',
+    continent:'Dừng tại đây để mở bưu thiếp của một quốc gia thuộc châu này.',
+    treasure:'Dừng tại đây để nhận ngay một quà mô phỏng hoặc một lượt đổ.',
+    quiz:'Trả lời tối đa 5 câu trắc nghiệm. Mỗi câu đúng cộng 1 lượt nếu còn hạn mức.',
+    briefcase:'Dừng tại đây để mở một tin “Bạn có biết?” trong kho dữ liệu.'
+  };
+  modal(`Điểm ${index+1} · ${stop.region}`, `<p class="event-tip">${descriptions[stop.kind]}</p>`, stopLabels[stop.kind]);
+}
 function showHistory(){modal('Nhật ký hành trình',state.history.length?state.history.map(h=>`<div class="history-row">${escapeHTML(h.message)}<small>${new Date(h.time).toLocaleString('vi-VN')}</small></div>`).join(''):'<div class="empty">Chuyến bay đầu tiên đang chờ bạn.</div>');}$('#historyBtn').onclick=showHistory;
-function showGuide(){modal('Cùng bắt đầu chuyến du xuân',`<div class="guide-step"><span>1</span><div><strong>Xuất vé để nhận lượt bay</strong><p>Bản thử bắt đầu với 12 lượt. Nút Booking thử cộng 2 lượt và ghi nhận một booking giả lập.</p></div></div><div class="guide-step"><span>2</span><div><strong>Gieo xúc xắc, đến điểm hẹn</strong><p>Ra bao nhiêu nút thì đi bấy nhiêu điểm. Từ 01, ra 4 thì đến 05. Chỉ điểm dừng cuối phát mảnh.</p></div></div><div class="guide-step"><span>3</span><div><strong>Ghép bưu thiếp, đón quà</strong><p>Đủ các loại mảnh thì đổi một bộ. Mảnh trùng giữ cho lần ghép sau. Ghé lại cùng điểm vẫn nhận mảnh.</p></div></div><div class="guide-step"><span>4</span><div><strong>Trở về Châu Á để tính vòng</strong><p>Đi qua 12 → 01 là hoàn thành một vòng. Bước dư tiếp tục sang vòng mới. Quà vòng nhận riêng tại mốc 2, 5, 10.</p></div></div><section class="audio-settings" aria-label="Điều chỉnh âm thanh"><h3>Nhạc và âm thanh</h3><p>Chạm nút loa để bật/tắt. Nhạc nền nhỏ hơn hiệu ứng; tự tạm dừng khi rời tab.</p><label>Nhạc nền <input id="musicLevel" type="range" min="0" max="70" value="${Math.round(GameAudio.levels.music*100)}"></label><label>Hiệu ứng <input id="effectsLevel" type="range" min="0" max="100" value="${Math.round(GameAudio.levels.effects*100)}"></label></section><div class="tester-tools"><strong>Thử nhanh các tình huống</strong><p>Các nút sau giúp kiểm tra bản demo; kết quả và tiến trình đều là giả lập.</p><div class="shortcuts"><button id="addTen">＋10 lượt thử</button><button id="fillAlbum">Thử ghép đủ bộ đầu</button><button id="nearGate">Đến trước cổng 1 bước</button></div><p>Gieo một kết quả cụ thể:</p><div class="shortcuts">${[1,2,3,4,5,6].map(n=>`<button data-force="${n}">${n} nút</button>`).join('')}</div></div>`,'CÁCH CHƠI · BẢN THỬ');$('#musicLevel').oninput=()=>GameAudio.setLevels(+$('#musicLevel').value/100,+$('#effectsLevel').value/100);$('#effectsLevel').oninput=$('#musicLevel').oninput;$('#addTen').onclick=()=>{state.turns+=10;Game.note(state,'Cộng 10 lượt thử');save();update();toast('Đã thêm 10 lượt');};$('#fillAlbum').onclick=()=>{state.inventory[0]=state.inventory[0].map(n=>n+1);Game.note(state,'Thử nhanh · nhận đủ bộ Tết sum vầy');save();update();showAlbum();};$('#nearGate').onclick=()=>{state.steps=Math.floor(state.steps/12)*12+11;Game.note(state,'Thử nhanh · đến điểm 12, còn 1 bước qua cổng');save();update();placePawn(points[11]);fitMap();closeModal();toast('Đang ở điểm 12. Gieo thêm 1 bước để về Châu Á.');};$$('[data-force]').forEach(b=>b.onclick=()=>rollDice(+b.dataset.force));}
+function showGuide() {
+  modal('Cách chơi', `<div class="guide-step"><span>1</span><div><strong>Đổ xúc xắc</strong><p>Đi theo một vòng qua ${stops.length} điểm. Chỉ điểm dừng cuối lượt mở bưu thiếp hoặc sự kiện.</p></div></div>
+    <div class="guide-step"><span>2</span><div><strong>Thu thập bưu thiếp</strong><p>Dừng tại một châu để mở một bưu thiếp của quốc gia thuộc châu đó.</p></div></div>
+    <div class="guide-step"><span>3</span><div><strong>Khám phá các ô sự kiện</strong><p>Kho báu tặng quà ngay. Dấu hỏi có tối đa 5 câu và có thể bỏ qua bất kỳ lúc nào. Vali mở tin “Bạn có biết?”.</p></div></div>
+    <div class="guide-step"><span>4</span><div><strong>Kiếm lượt trong Nhiệm vụ</strong><p>Hạn mức theo ngày Việt Nam: 30 lượt từ nhiệm vụ, 15 từ câu đúng. Trần tổng cộng và trần gieo đều là 40 lượt/ngày.</p></div></div>
+    <section class="audio-settings" aria-label="Điều chỉnh âm thanh"><h3>Nhạc và âm thanh</h3>
+      <label>Nhạc nền <input id="musicLevel" type="range" min="0" max="70" value="${Math.round(GameAudio.levels.music*100)}"></label>
+      <label>Hiệu ứng <input id="effectsLevel" type="range" min="0" max="100" value="${Math.round(GameAudio.levels.effects*100)}"></label>
+    </section>`, 'BẢN CHƠI THỬ');
+  $('#musicLevel').oninput = () => GameAudio.setLevels(+$('#musicLevel').value/100,+$('#effectsLevel').value/100);
+  $('#effectsLevel').oninput = $('#musicLevel').oninput;
+}
+
+function showMissionResult(result) {
+  save();
+  update();
+  const messages = {used:'Đã ghi nhận nhiệm vụ này.', invalid:'Dữ liệu không hợp lệ.', limit:'Đã chạm trần lượt hôm nay.', belowMinimum:'Tổng tiền vé chưa đủ mốc cộng lượt.'};
+  toast(result.added ? `Đã cộng ${result.added} lượt đổ.` : messages[result.reason]);
+}
+
+function applyDueRevenue() {
+  const date = Game.scanDay();
+  if (!Object.hasOwn(revenueQueue,date)) return;
+  if (!Object.hasOwn(state.events,'revenue:' + date)) return Game.revenue(state,date,revenueQueue[date]);
+}
+
+function missionTotals() {
+  const summary = Game.daily(state);
+  return `Múi giờ Việt Nam · Nhiệm vụ ${summary.mission}/30 · Câu đúng ${summary.quiz}/15 · Tổng thưởng ${summary.earned}/40 · Đã đổ ${summary.rolls}/40`;
+}
+
+function showMissions() {
+  modal('Nhiệm vụ hằng ngày', `
+    <p class="modal-sub" id="missionTotals">${missionTotals()}</p>
+    <div class="mission-controls">
+      <button id="checkin" class="primary">Điểm danh +5 lượt</button>
+      <button id="shareGame" class="secondary">Chia sẻ game</button>
+      <button id="recordShare" class="secondary">Ghi nhận chia sẻ thử +2 lượt</button>
+    </div>
+    <details><summary>Dữ liệu giao dịch mô phỏng</summary>
+      <form id="missionEventForm" class="demo-form">
+        <label>Loại giao dịch <select name="type"><option value="sale">Shop đã bán</option><option value="card">Tạo thẻ thành công</option><option value="firstTicket">Xuất vé đầu tiên của F3 mới</option></select></label>
+        <label>Mã giao dịch, mã thẻ hoặc mã F3 <input name="identifier" maxlength="120" required></label>
+        <button class="secondary">Ghi nhận +1 lượt</button>
+      </form>
+      <form id="revenueForm" class="demo-form">
+        <p class="modal-sub">Quét tổng vé phát hành của hôm trước từ 02:00 giờ Việt Nam. Bản thử chạy quét khi trang đang mở.</p>
+        <label>Ngày xuất vé <input name="day" type="date" value="${Game.scanDay()}" required></label>
+        <label>Tổng tiền vé (đồng) <input name="amount" type="number" min="0" step="1" required></label>
+        <button class="secondary">Lưu tổng tiền vé thử</button>
+      </form>
+    </details>`, 'LƯỢT BAY · DỮ LIỆU MÔ PHỎNG');
+  $('#checkin').onclick = () => showMissionResult(Game.mission(state,'checkin'));
+  $('#shareGame').onclick = () => shareGame();
+  $('#recordShare').onclick = () => showMissionResult(Game.mission(state,'share'));
+  $('#missionEventForm').onsubmit = event => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    showMissionResult(Game.mission(state,data.get('type'),data.get('identifier')));
+  };
+  $('#revenueForm').onsubmit = event => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const date = data.get('day');
+    if (date < Game.scanDay()) {
+      toast('Ngày này đã qua kỳ quét.');
+      return;
+    }
+    if (Object.hasOwn(state.events,'revenue:' + date)) {
+      toast('Đã quét tổng tiền của ngày này.');
+      return;
+    }
+    revenueQueue[date] = Number(data.get('amount'));
+    try { localStorage.setItem(revenueKey,JSON.stringify(revenueQueue)); } catch { storageOK = false; }
+    const result = applyDueRevenue();
+    if (result) showMissionResult(result);
+    else toast('Đã lưu. Sẽ quét khi tới kỳ và trang đang mở.');
+  };
+}
+
+function validateContent(value) {
+  return value && Array.isArray(value.questions) && Array.isArray(value.tips) &&
+    value.questions.length <= 500 && value.tips.length <= 500 &&
+    value.questions.every(question => question && typeof question.prompt === 'string' && question.prompt.trim() &&
+      Array.isArray(question.options) && question.options.length >= 2 && question.options.length <= 6 &&
+      question.options.every(option => typeof option === 'string' && option.trim()) &&
+      Number.isInteger(question.answer) && question.answer >= 0 && question.answer < question.options.length) &&
+    value.tips.every(tip => typeof tip === 'string' && tip.trim());
+}
+
+function showContentSettings() {
+  modal('Kho dữ liệu F1 thử', `<p class="modal-sub">Nhập JSON có hai danh sách: questions và tips. Với mỗi câu hỏi, answer là vị trí đáp án tính từ 0. Kho này lưu trên trình duyệt hiện tại.</p>
+    <form id="contentForm" class="demo-form"><label>Câu hỏi và tin tức<textarea name="content" rows="13" maxlength="250000" required>${escapeHTML(JSON.stringify(content,null,2))}</textarea></label>
+    <button class="primary">Lưu kho dữ liệu thử</button></form>`, 'QUẢN TRỊ MÔ PHỎNG');
+  $('#contentForm').onsubmit = event => {
+    event.preventDefault();
+    try {
+      const value = JSON.parse(new FormData(event.currentTarget).get('content'));
+      if (!validateContent(value)) throw new Error('Invalid content');
+      localStorage.setItem(contentKey,JSON.stringify(value));
+      content = value;
+      toast('Đã lưu kho dữ liệu F1 thử.');
+    } catch { toast('Không lưu được. Kiểm tra lại cấu trúc JSON và đáp án.'); }
+  };
+}
+
+$('#missionsBtn').onclick = showMissions;
+$('#contentBtn').onclick = showContentSettings;
 $$('[data-tab]').forEach(b=>b.onclick=()=>{if(busy)return;const tab=b.dataset.tab;if(tab==='album')showAlbum();if(tab==='gifts')showGifts();if(tab==='guide')showGuide();});
-$('#reset').onclick=()=>{if(busy)return;modal('Bắt đầu hành trình mới?',`<p class="modal-sub">Xóa tiến trình thử trên trình duyệt này và bắt đầu lại với 12 lượt. Bạn sẽ mất các mảnh và quà mô phỏng đang có.</p><div class="reward-actions"><button class="secondary" id="cancelReset">Giữ hành trình</button><button class="primary" id="confirmReset">Chơi lại từ đầu</button></div>`);$('#cancelReset').onclick=closeModal;$('#confirmReset').onclick=()=>{state=Game.initial();save();update();face(1);placePawn(points[0]);fitMap();closeModal();toast('Chào hành trình mới · Bạn có 12 lượt!');};};
+$('#reset').onclick=()=>{if(busy)return;modal('Bắt đầu hành trình mới?',`<p class="modal-sub">Đưa linh vật về điểm xuất phát và xóa bưu thiếp, quà, lịch sử trên trình duyệt này. Số lượt hiện có và hạn mức hằng ngày vẫn giữ nguyên.</p><div class="reward-actions"><button class="secondary" id="cancelReset">Giữ hành trình</button><button class="primary" id="confirmReset">Chơi lại từ đầu</button></div>`);$('#cancelReset').onclick=closeModal;$('#confirmReset').onclick=()=>{state={...Game.initial(),turns:state.turns,days:state.days,events:state.events};save();update();face(1);placePawn(points[0]);fitMap();closeModal();toast('Đã trở về điểm xuất phát.');};};
 function celebrate(big=true){const colors=['#e4ba68','#ec968e','#6ab7b6','#d6caec'];for(let i=0;i<35;i++){const c=document.createElement('i');c.className='confetto';c.style.left=Math.random()*100+'%';c.style.background=colors[i%colors.length];c.style.animationDelay=Math.random()*.5+'s';$('#confetti').append(c);setTimeout(()=>c.remove(),3200);}GameAudio.reward(big);}
-face(1);update();placePawn(points[state.steps%12]);requestAnimationFrame(fitMap);save();
+face(1);applyDueRevenue();update();placePawn(points[state.steps%stops.length]);requestAnimationFrame(fitMap);save();
 if(!storageOK){const warning=document.createElement('div');warning.className='storage-warning';warning.textContent='Trình duyệt đang chặn lưu dữ liệu. Bạn vẫn chơi được, nhưng tiến trình có thể mất khi đóng trang.';document.body.prepend(warning);}
 enableSound(true);
+function refreshDay() {
+  const result = applyDueRevenue();
+  if (result) save();
+  if (!busy) update();
+}
+setInterval(refreshDay,30000);
+window.addEventListener('focus',refreshDay);
+
+if (state.pendingQuiz) showQuiz();
+else if (location.hash.startsWith('#postcard=')) {
+  const card = Game.cards.find(item => '#postcard=' + encodeURIComponent(item.id) === location.hash);
+  if (card) showPostcard(card);
+}
 window.demo={get state(){return state;},roll:rollDice,showAlbum,showMilestones};

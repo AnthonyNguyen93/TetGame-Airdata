@@ -3,13 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="airdata-build" content="v9-five-continents-board">
+  <meta name="airdata-build" content="v10-journey-events">
   <meta name="theme-color" content="#a71c22">
   <title>Airdata · Du xuân rinh lộc</title>
   <link rel="stylesheet" href="app.css?v=10">
-  <link rel="stylesheet" href="board.css?v=1">
+  <link rel="stylesheet" href="board.css?v=2">
 </head>
 <body class="board-page">
+  <div class="ambient-scene" aria-hidden="true"><div class="ambient-flight"><img src="assets/airdata-plane-painted.png" alt=""></div><div class="sunlight sunlight-left"></div><div class="sunlight sunlight-right"></div><div class="ambient-lane ambient-left"><i class="ambient-star" style="--sx:12%;--sy:12%;--twinkle:3.0s;--delay:-1s"></i><i class="ambient-star" style="--sx:29%;--sy:31%;--twinkle:3.6s;--delay:-2s"></i><i class="ambient-star" style="--sx:46%;--sy:50%;--twinkle:4.2s;--delay:-3s"></i><i class="ambient-star" style="--sx:63%;--sy:69%;--twinkle:4.8s;--delay:-4s"></i><i class="ambient-star" style="--sx:80%;--sy:12%;--twinkle:5.4s;--delay:-5s"></i><span class="falling-petal" style="--x:12%;--duration:16s;--delay:-2s;--drift:35px"><i></i></span><span class="falling-petal" style="--x:27%;--duration:18s;--delay:-5s;--drift:-25px"><i></i></span><span class="falling-petal" style="--x:42%;--duration:20s;--delay:-8s;--drift:35px"><i></i></span><span class="falling-petal" style="--x:57%;--duration:22s;--delay:-11s;--drift:-25px"><i></i></span><span class="falling-petal" style="--x:72%;--duration:24s;--delay:-14s;--drift:35px"><i></i></span><span class="falling-petal" style="--x:87%;--duration:26s;--delay:-17s;--drift:-25px"><i></i></span></div><div class="ambient-lane ambient-right"><i class="ambient-star" style="--sx:12%;--sy:12%;--twinkle:3.0s;--delay:-1s"></i><i class="ambient-star" style="--sx:29%;--sy:31%;--twinkle:3.6s;--delay:-2s"></i><i class="ambient-star" style="--sx:46%;--sy:50%;--twinkle:4.2s;--delay:-3s"></i><i class="ambient-star" style="--sx:63%;--sy:69%;--twinkle:4.8s;--delay:-4s"></i><i class="ambient-star" style="--sx:80%;--sy:12%;--twinkle:5.4s;--delay:-5s"></i><span class="falling-petal" style="--x:12%;--duration:16s;--delay:-8s;--drift:35px"><i></i></span><span class="falling-petal" style="--x:27%;--duration:18s;--delay:-12s;--drift:-25px"><i></i></span><span class="falling-petal" style="--x:42%;--duration:20s;--delay:-16s;--drift:35px"><i></i></span><span class="falling-petal" style="--x:57%;--duration:22s;--delay:-20s;--drift:-25px"><i></i></span><span class="falling-petal" style="--x:72%;--duration:24s;--delay:-24s;--drift:35px"><i></i></span><span class="falling-petal" style="--x:87%;--duration:26s;--delay:-28s;--drift:-25px"><i></i></span></div></div>
   <main class="game-shell" aria-label="Airdata · Hành trình du xuân">
     <header class="board-header">
       <div class="turn-ticket" aria-live="polite">
@@ -37,15 +38,15 @@
 
     <nav class="board-actions" aria-label="Thao tác chơi">
       <button class="board-action" data-tab="album">
-        <span class="action-picture"><img src="assets/icons-v9/album.png" alt=""><span id="albumBadge" class="action-badge" aria-label="Có bộ bưu thiếp đủ mảnh" hidden></span></span>
+        <span class="action-picture action-art action-album" aria-hidden="true"></span>
         <span>Bưu thiếp</span>
       </button>
       <button id="dice" class="board-action dice-action" aria-label="Đổ xúc xắc">
-        <span class="action-picture" aria-hidden="true"><span class="dice-platform"></span><span class="dice board-die"><span class="pips"></span></span></span>
+        <span class="action-picture action-art action-die" aria-hidden="true"><span class="dice-platform"></span><span class="dice board-die"><span class="pips"></span></span></span>
         <span id="diceLabel">Chạm xúc xắc để bay</span>
       </button>
       <button class="board-action" data-tab="gifts">
-        <span class="action-picture"><img src="assets/icons-v9/gift.png" alt=""></span>
+        <span class="action-picture action-art action-gifts" aria-hidden="true"></span>
         <span>Quà</span>
       </button>
     </nav>
@@ -59,7 +60,8 @@
     </div>
     <div class="menu-progress"><strong id="laps">0 vòng</strong><span id="lapText">Còn 12 bước để hoàn thành vòng đầu</span></div>
     <div class="menu-actions">
-      <button id="addBooking" data-close-menu>Booking thử <strong>+2 lượt</strong></button>
+      <button id="missionsBtn" data-close-menu>Nhiệm vụ hằng ngày</button>
+      <button id="contentBtn" data-close-menu>Kho dữ liệu F1 thử</button>
       <button id="milestonesBtn" data-close-menu><span id="milestoneTitle">Quà vòng bay</span></button>
       <button id="historyBtn" data-close-menu>Lịch sử chơi</button>
       <button data-tab="guide" data-close-menu>Cách chơi</button>
@@ -85,8 +87,10 @@
   <div id="toast" role="status" aria-live="polite"></div>
   <div id="confetti" aria-hidden="true"></div>
   <script src="icons.js?v=9"></script>
-  <script src="engine.js?v=10"></script>
+  <script src="board-data.js?v=1"></script>
+  <script src="engine.js?v=11"></script>
   <script src="audio.js?v=9"></script>
-  <script src="app.js?v=10"></script>
+  <script src="ambient.js?v=9"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>
