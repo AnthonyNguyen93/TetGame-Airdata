@@ -1,6 +1,6 @@
 (function(root){
 'use strict';
-const cities=['Hà Nội','Đà Nẵng','TP. HCM','Bangkok','Singapore','Nhật Bản','Dubai','Pháp','Ý','Anh','Úc','Mỹ'];
+const cities=['Châu Á','Điểm bay 02','Điểm bay 03','Châu Âu','Điểm bay 05','Châu Mỹ','Điểm bay Đại Tây Dương','Châu Phi','Điểm bay 09','Châu Đại Dương','Điểm bay 11','Điểm bay 12'];
 const pools=[0,0,0,0,1,0,1,2,2,2,1,3];
 const collections=[{name:'Tết sum vầy',count:4,value:10000,icon:'🌸',cols:2,rows:2},{name:'Du xuân Việt Nam',count:6,value:20000,icon:'🏮',cols:3,rows:2},{name:'Du xuân châu Á',count:6,value:30000,icon:'✈',cols:3,rows:2},{name:'Hành trình thế giới',count:8,value:50000,icon:'🌏',cols:4,rows:2}];
 const milestones=[{lap:2,value:30000},{lap:5,value:50000},{lap:10,value:0,name:'Thú bông linh vật'}];

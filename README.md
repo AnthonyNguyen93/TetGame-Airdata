@@ -1,6 +1,6 @@
 # Airdata · Du xuân rinh lộc
 
-Bản hiện tại ở nhánh `main` là Airdata v9, được khôi phục từ bản web đang chạy trên Netlify và bổ sung map 5 châu đã duyệt cho màn mở đầu. Bàn chơi dùng tuyến 12 sân bay của bản v9. Bản prototype cũ còn trong lịch sử Git và các tài liệu bàn giao mô tả prototype đó.
+Bản hiện tại ở nhánh `main` là Airdata v9, được khôi phục từ bản web đang chạy trên Netlify và dùng map 5 châu đã duyệt làm bàn chơi chính. Tuyến bay vẫn có 12 điểm dừng. Bản prototype cũ còn trong lịch sử Git và các tài liệu bàn giao mô tả prototype đó.
 
 ## Chạy trên máy
 
