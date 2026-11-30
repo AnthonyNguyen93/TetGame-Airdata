@@ -69,6 +69,9 @@ function closeModal() {
 $('#modal').addEventListener('cancel', abandonQuiz);
 $('#closeModal').onclick = closeModal;
 
+$$('[data-menu-icon]').forEach(button => {
+  button.insertAdjacentHTML('afterbegin', gameIcon(button.dataset.menuIcon));
+});
 const optionsDialog = $('#gameMenu');
 const menuButton = $('#menuBtn');
 menuButton.onclick = () => {
@@ -99,15 +102,28 @@ function update(liveSteps = state.steps) {
   $('#turns').textContent = state.turns;
   $('#laps').textContent = laps + ' vòng';
   $('#lapText').textContent = `Còn ${stops.length - position} bước để hoàn thành ${laps ? 'vòng tiếp theo' : 'vòng đầu'}`;
+  $('#lapMeter').max = stops.length;
+  $('#lapMeter').value = position;
   const dailyLimit = Game.daily(state).rolls >= Game.limits.total;
+  const hasRoll = state.turns > 0 && !dailyLimit;
+  const newCard = state.cards.some(id => !state.seenCards.includes(id));
+  const newGift = state.gifts.some(gift => !state.seenGifts.includes(gift.id));
+  updateNotice('#albumBadge',newCard,'Bưu thiếp','Có bưu thiếp mới');
+  updateNotice('#diceBadge',hasRoll,'Đổ xúc xắc','Còn lượt lắc');
+  updateNotice('#giftBadge',newGift,'Quà','Có quà mới');
   const progress = $('#missionTotals');
   if (progress) progress.textContent = missionTotals();
-  $('#dice').disabled = busy || state.turns === 0 || dailyLimit;
+  $('#dice').disabled = busy || !hasRoll;
   $('#diceLabel').textContent = busy ? 'Đang bay…' : dailyLimit ? 'Đủ 40 lượt hôm nay' : state.turns === 0 ? 'Hết lượt bay' : 'Chạm xúc xắc để bay';
   $$('[data-tab],#menuBtn,#missionsBtn,#contentBtn,#reset,#historyBtn,#milestonesBtn,#zoomIn,#zoomOut,#overview,#focus,.stop')
     .forEach(button => { button.disabled = busy; });
   const next = Game.milestones.find(milestone => !state.claimed.includes(milestone.lap));
   $('#milestoneTitle').textContent = next ? `Quà ${next.lap} vòng bay` : 'Đã nhận đủ các mốc quà';
+}
+function updateNotice(selector, visible, label, description) {
+  const notice = $(selector);
+  notice.hidden = !visible;
+  notice.closest('button').setAttribute('aria-label', visible ? label + ' · ' + description : label);
 }
 const vp = $('#viewport'), world = $('#world');
 const camera = {x: 0, y: 0, scale: 1, fit: 1, mode: 'overview'};
@@ -285,6 +301,9 @@ function postcardImage(card) {
 }
 
 function showAlbum() {
+  state.seenCards = [...state.cards];
+  save();
+  update();
   const collected = Game.cards.filter(card => state.cards.includes(card.id));
   const regions = Object.keys(BoardData.covers);
   modal('Album bưu thiếp', `<p class="modal-sub">Đã mở ${collected.length}/${Game.cards.length} bưu thiếp. Dừng tại một châu để mở bưu thiếp của một quốc gia ở châu đó.</p>
@@ -327,7 +346,7 @@ async function shareGame(card) {
     if (error.name !== 'AbortError') toast('Không thể chia sẻ lúc này.');
   }
 }
-function showGifts(){modal('Quà của tôi',`<p class="modal-sub">Đây là quà thử để trải nghiệm luồng nhận thưởng, không có giá trị thanh toán hoặc giao nhận thực tế.</p>${state.gifts.length?state.gifts.map(g=>`<article class="voucher">${gameIcon(g.value?'ticket':'gift')}<div><strong>${g.value?money(g.value):escapeHTML(g.name)}</strong><p>${escapeHTML(g.detail || g.name)}</p><small>${escapeHTML(g.id)} · MÔ PHỎNG</small></div></article>`).join(''):`<div class="empty">${gameIcon('gift')}<p>Những món quà đầu năm đang chờ bạn.<br>Dừng ở kho báu hoặc đạt mốc vòng để nhận nhé.</p><button class="claim" id="giftAlbum">Khám phá album</button></div>`}`);if($('#giftAlbum'))$('#giftAlbum').onclick=showAlbum;}
+function showGifts(){state.seenGifts = state.gifts.map(gift => gift.id);save();update();modal('Quà của tôi',`<p class="modal-sub">Đây là quà thử để trải nghiệm luồng nhận thưởng, không có giá trị thanh toán hoặc giao nhận thực tế.</p>${state.gifts.length?state.gifts.map(g=>`<article class="voucher">${gameIcon(g.value?'ticket':'gift')}<div><strong>${g.value?money(g.value):escapeHTML(g.name)}</strong><p>${escapeHTML(g.detail || g.name)}</p><small>${escapeHTML(g.id)} · MÔ PHỎNG</small></div></article>`).join(''):`<div class="empty">${gameIcon('gift')}<p>Những món quà đầu năm đang chờ bạn.<br>Dừng ở kho báu hoặc đạt mốc vòng để nhận nhé.</p><button class="claim" id="giftAlbum">Khám phá album</button></div>`}`);if($('#giftAlbum'))$('#giftAlbum').onclick=showAlbum;}
 function showMilestones(){modal('Quà theo vòng bay',`<p class="modal-sub">Bạn đã hoàn thành <strong>${Math.floor(state.steps/stops.length)} vòng</strong>. Các mốc và mức thưởng trong bản thử là minh họa, có thể đổi sau.</p>${Game.milestones.map(m=>`<div class="milestone"><span>${gameIcon('gift')}</span><div><strong>${m.lap} vòng · ${m.value?money(m.value):m.name}</strong><p>${state.claimed.includes(m.lap)?'Đã nhận':Math.floor(state.steps/stops.length)>=m.lap?'Đã mở khóa':'Còn '+(m.lap-Math.floor(state.steps/stops.length))+' vòng'}</p></div><button class="claim ${Math.floor(state.steps/stops.length)>=m.lap&&!state.claimed.includes(m.lap)?'ready':''}" data-milestone="${m.lap}" ${state.claimed.includes(m.lap)||Math.floor(state.steps/stops.length)<m.lap?'disabled':''}>${state.claimed.includes(m.lap)?'Đã nhận':'Nhận quà'}</button></div>`).join('')}`);$$('[data-milestone]').forEach(b=>b.onclick=()=>{const g=Game.claim(state,+b.dataset.milestone);if(g){save();update();celebrate();modal('Đã nhận quà vòng bay!', '<p>' + escapeHTML(g.name) + ' đã được lưu trong Quà của tôi.</p>', 'PHẦN THƯỞNG MÔ PHỎNG');}});}
 $('#milestonesBtn').onclick=showMilestones;
 function showStop(index) {
@@ -377,9 +396,9 @@ function showMissions() {
   modal('Nhiệm vụ hằng ngày', `
     <p class="modal-sub" id="missionTotals">${missionTotals()}</p>
     <div class="mission-controls">
-      <button id="checkin" class="primary">Điểm danh +5 lượt</button>
-      <button id="shareGame" class="secondary">Chia sẻ game</button>
-      <button id="recordShare" class="secondary">Ghi nhận chia sẻ thử +2 lượt</button>
+      <button id="checkin" class="primary mission-button">${gameIcon('ticket')} <span>Điểm danh</span><strong>+5 lượt</strong></button>
+      <button id="shareGame" class="secondary mission-button">${gameIcon('plane')} <span>Chia sẻ game</span></button>
+      <button id="recordShare" class="secondary mission-button">${gameIcon('ticket')} <span>Ghi nhận chia sẻ thử</span><strong>+2 lượt</strong></button>
     </div>
     <details><summary>Dữ liệu giao dịch mô phỏng</summary>
       <form id="missionEventForm" class="demo-form">

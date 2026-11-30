@@ -390,7 +390,7 @@
   width: clamp(62px, 20vw, 102px);
   height: auto;
   aspect-ratio: 1;
-  background-image: url('assets/game-actions.png');
+  background-image: url('assets/game-actions.png?v=2');
   background-size: 300% 100%;
   background-repeat: no-repeat;
 }
@@ -445,4 +445,18 @@
 
 .continent-cover p {
   margin: 0;
+}
+
+.action-notice {
+  position: absolute;
+  z-index: 3;
+  top: 10%;
+  right: 9%;
+  width: clamp(12px, 3.7vw, 17px);
+  aspect-ratio: 1;
+  border: 2px solid #fff3cb;
+  border-radius: 50%;
+  background: #27aa59;
+  box-shadow: 0 1px 3px #1f442da6;
+  pointer-events: none;
 }
