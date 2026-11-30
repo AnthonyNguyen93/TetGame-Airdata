@@ -1,6 +1,8 @@
 # Airdata · Du xuân rinh lộc
 
-Bản hiện tại ở nhánh `main` là Airdata v9, được khôi phục từ bản web đang chạy trên Netlify và dùng map 5 châu đã duyệt làm bàn chơi chính. Tuyến bay có 22 điểm: 11 điểm thường (gồm 5 châu), 3 kho báu, 3 câu hỏi và 5 vali tin tức. Bản prototype cũ còn trong lịch sử Git và các tài liệu bàn giao mô tả prototype đó.
+Bản hiện tại ở nhánh `main` được phát triển từ Airdata v9 đã khôi phục từ Netlify và dùng map 5 châu đã duyệt làm bàn chơi chính. Tuyến bay có 22 điểm: 11 điểm thường (gồm 5 châu), 3 kho báu, 3 câu hỏi và 5 vali tin tức. Bản prototype cũ còn trong lịch sử Git.
+
+**[Tài liệu bàn giao DEV](CODEX_HANDOFF.md)** có đặc tả gameplay, luật lượt, quà, dữ liệu, checklist kiểm thử và quy trình phát hành.
 
 ## Chạy trên máy
 

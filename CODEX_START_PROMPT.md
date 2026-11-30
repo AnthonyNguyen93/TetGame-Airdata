@@ -1,3 +1,5 @@
+> Prompt lịch sử của prototype 12 điểm. Khi tiếp quản bản hiện tại, làm theo [tài liệu bàn giao DEV](CODEX_HANDOFF.md).
+
 Tiếp quản project game Tết Bảo Gia Trần cho đại lý vé máy bay F2 trong repo này. Tôi là UI/UX designer. Hãy đọc AGENTS.md, README.md, CODEX_HANDOFF.md, docs/concept-v0.2.md và xem ảnh map, mascot trước khi sửa.
 
 Đây là prototype đã chạy được. Hãy chạy bản hiện tại trước, phát triển tiếp trên code có sẵn. Mục tiêu lần này là làm giao diện thật sự giống game casual 2D/2.5D đồng bộ với map và mascot Tết: nút khối nổi có trạng thái nhấn, khung và bảng điều khiển mang phong cách game, khay xúc xắc, tab/icon, khung album, popup nhận mảnh và đổi thưởng, hiệu ứng phản hồi và âm thanh có thể tắt. Không chỉ thêm emoji hoặc tăng bo góc. Dùng asset đồ họa phù hợp, tách text và vùng bấm để vẫn dễ đọc và thao tác; tạo asset riêng nếu môi trường có công cụ tạo ảnh.
