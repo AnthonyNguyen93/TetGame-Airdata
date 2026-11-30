@@ -31,7 +31,7 @@
   }
 
   function initial() {
-    return {version:2, turns:12, steps:0, bookings:0, cards:[], claimed:[], gifts:[], history:[], days:{}, events:{}, pendingQuiz:null};
+    return {version:2, turns:12, steps:0, bookings:0, cards:[], claimed:[], gifts:[], seenCards:[], seenGifts:[], history:[], days:{}, events:{}, pendingQuiz:null};
   }
 
   function restore(saved) {
@@ -43,10 +43,13 @@
       const oldPosition = saved.steps % 12;
       return {...initial(), turns:saved.turns, bookings:saved.bookings,
         steps:oldLaps * stops.length + Math.round(oldPosition * stops.length / 12),
-        claimed:saved.claimed, gifts:saved.gifts, history:saved.history, legacyAlbum:saved.inventory};
+        claimed:saved.claimed, gifts:saved.gifts, seenGifts:saved.gifts.map(gift => gift.id), history:saved.history, legacyAlbum:saved.inventory};
     }
     if (!Array.isArray(saved.cards) || !saved.days || !saved.events) return initial();
-    return saved;
+    return {...saved,
+      seenCards:Array.isArray(saved.seenCards) ? saved.seenCards : [...saved.cards],
+      seenGifts:Array.isArray(saved.seenGifts) ? saved.seenGifts : saved.gifts.map(gift => gift.id)
+    };
   }
 
   function note(state, message) {
