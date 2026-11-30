@@ -1,36 +1,19 @@
-# Bảo Gia Trần Tet Game
+# Airdata · Du xuân rinh lộc
 
-Prototype game Tết cho đại lý vé máy bay F2. Bản bàn giao ngày 28/10/2026.
+Bản hiện tại ở nhánh `main` là Airdata v9, được khôi phục từ bản web đang chạy trên Netlify và bổ sung map 5 châu đã duyệt cho màn mở đầu. Bàn chơi dùng tuyến 12 sân bay của bản v9. Bản prototype cũ còn trong lịch sử Git và các tài liệu bàn giao mô tả prototype đó.
 
-## Chạy thử
+## Chạy trên máy
 
-Đây là web tĩnh, không có bước build hoặc dependency bắt buộc. Từ thư mục gốc, nếu đã có Python:
+Từ thư mục repo, chạy `python -m http.server 5173 --directory dist` (hoặc dùng `python3` nếu máy đặt tên lệnh như vậy), rồi mở `http://localhost:5173`. Mã và ảnh nằm trong `dist`. Game là web tĩnh và dùng dữ liệu mô phỏng.
 
-```sh
-python -m http.server 5173 --directory dist
-```
+## Cập nhật từ nhiều máy
 
-Mở http://localhost:5173. Trên máy dùng lệnh python3, thay python bằng python3. Nếu chưa có Python, yêu cầu Codex thiết lập một static server phù hợp với máy hiện tại. Không cần khóa API hay backend để chơi demo.
+- Clone cùng repo và bắt đầu từ `main`. Chạy `git pull --ff-only` trước khi sửa.
+- Sửa mã hoặc ảnh trong `dist` và chạy thử trước khi commit. Push lên `main` hoặc mở pull request nếu đang làm cùng người khác.
+- Nếu một máy còn bản cục bộ có thay đổi riêng, giữ bản đó để đối chiếu trước khi nhập thay đổi vào `main`.
 
-## Các file
+## Triển khai
 
-- dist/index.html: giao diện HTML.
-- dist/app.css: giao diện và bố cục desktop/mobile.
-- dist/app.js: tương tác, camera, animation, modal, lưu tiến trình.
-- dist/engine.js: luật chơi và dữ liệu game độc lập với giao diện.
-- dist/assets/map.png: nền map đã xóa mascot, dùng trong game.
-- dist/assets/mascot.png: mascot gốc nền trong suốt để di chuyển riêng.
-- docs/map-approved-reference.png: ảnh concept map có mascot, chỉ để đối chiếu art direction.
-- docs/concept-v0.2.md: concept và các quy tắc đề xuất/chờ duyệt.
-- CODEX_HANDOFF.md: trạng thái hiện tại và việc làm tiếp.
-- CODEX_START_PROMPT.md: prompt mở đầu để dán vào Codex.
+Project Netlify hiện hữu là `transcendent-pasca-49e9dd`. Liên kết project này với `AnthonyNguyen93/TetGame-Airdata`, chọn production branch `main`, để trống build command và dùng publish directory `dist`. Thiết lập thư mục đã được khai báo trong `netlify.toml`. Sau khi liên kết, Netlify sẽ triển khai từ các lần push lên `main` khi auto publishing được bật.
 
-## Dữ liệu thử
-
-Khởi đầu 12 lượt; nút Booking thử cộng 2 lượt. Cách chơi có các nút thử nhanh. Quà và voucher hoàn toàn mô phỏng. Không kết nối hệ thống booking, thanh toán hoặc dữ liệu công ty. localStorage dùng khóa bgt-tet-demo-v1; tiến trình không đồng bộ giữa máy hoặc trình duyệt.
-
-Một số font được tải từ Google Fonts và có font dự phòng. Ảnh và mã nguồn còn lại nằm trong repo. Không chứa cấu hình đăng nhập của website đang host. Nếu chạy game trên hosting mới, quyền truy cập của hosting đó phải cấu hình riêng.
-
-## Lịch sử bàn giao
-
-Mã nguồn được xuất từ bản đã phát hành của prototype tại commit cae9c6d1d695267a22b519684624f53146724f07. Gói này là bản sao nguồn để khởi tạo repo Git mới; không chứa thư mục .git, credential, cấu hình Sites hoặc quyền triển khai website cũ. Các thay đổi trong repo mới không tự cập nhật website cũ.
+Link Netlify hiện hữu là https://transcendent-pasca-49e9dd.netlify.app/.
